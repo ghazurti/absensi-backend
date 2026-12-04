@@ -73,6 +73,8 @@ class PegawaiController extends Controller
             $email = $request->email ?: $request->nik . '@rsud-baubau.go.id';
             $password = $request->password ?: $request->nik;
 
+            $allowHybrid = $request->boolean('allow_hybrid');
+
             User::create([
                 'name' => $request->name,
                 'email' => $email,
@@ -82,8 +84,9 @@ class PegawaiController extends Controller
                 'jabatan' => $request->jabatan,
                 'pangkat_gol' => $request->pangkat_gol,
                 'unit' => $request->unit,
-                'jenis_absensi' => $request->jenis_absensi,
+                'jenis_absensi' => $allowHybrid ? 'shift' : $request->jenis_absensi,
                 'jenis_absensi_locked' => true,
+                'allow_hybrid' => $allowHybrid,
                 'role' => $request->role,
                 'password' => Hash::make($password),
             ]);
@@ -141,8 +144,11 @@ class PegawaiController extends Controller
             'role' => 'required|in:pegawai,kepala_unit,admin',
         ]);
 
+        $allowHybrid = $request->boolean('allow_hybrid');
         $data = $request->only(['name', 'email', 'nik', 'nip', 'no_hp', 'jabatan', 'pangkat_gol', 'unit', 'jenis_absensi', 'role']);
+        $data['jenis_absensi'] = $allowHybrid ? 'shift' : $request->jenis_absensi;
         $data['jenis_absensi_locked'] = true;
+        $data['allow_hybrid'] = $allowHybrid;
 
         if ($request->filled('password')) {
             $request->validate(['password' => 'min:6|confirmed']);

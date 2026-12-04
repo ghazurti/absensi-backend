@@ -69,8 +69,8 @@ class Absensi extends Model
             return $this->check_out->lt($jamKeluar);
         }
 
-        // Pegawai normal tanpa shift pada hari kerja Senin-Jumat
-        if ($this->user && $this->user->jenis_absensi === 'normal') {
+        // Pegawai normal atau hybrid tanpa shift pada hari kerja Senin-Jumat
+        if ($this->user && ($this->user->jenis_absensi === 'normal' || $this->user->isHybrid())) {
             $hari = $tanggalObj->dayOfWeek;
             $jamKantor = config('attendance.jam_kantor')[$hari] ?? null;
             if ($jamKantor && !empty($jamKantor['keluar'])) {

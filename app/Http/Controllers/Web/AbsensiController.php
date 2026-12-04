@@ -99,7 +99,7 @@ class AbsensiController extends Controller
             ? $request->file('foto')->store('foto-absensi', 'public')
             : null;
 
-        if ($user->jenis_absensi === 'shift' && !$user->isItUnit() && !$shift) {
+        if ($user->jenis_absensi === 'shift' && !$user->isHybrid() && !$shift) {
             return back()->with('error', 'Anda belum memiliki jadwal shift hari ini. Silakan tambahkan jadwal shift terlebih dahulu.');
         }
 

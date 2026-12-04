@@ -116,7 +116,11 @@
                             </span>
                             @endif
 
-                            @if($p->jenis_absensi === 'shift')
+                            @if($p->allow_hybrid)
+                            <span style="background:#ecfdf5;color:#047857;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid #6ee7b7;display:inline-block">
+                                Hybrid (Normal+Shift)
+                            </span>
+                            @elseif($p->jenis_absensi === 'shift')
                             <span style="background:#eef2ff;color:#4338ca;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid #c7d2fe;display:inline-block">
                                 Shift
                             </span>

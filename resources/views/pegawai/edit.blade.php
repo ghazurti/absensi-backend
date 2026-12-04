@@ -125,6 +125,14 @@
                     </label>
                 </div>
                 @error('jenis_absensi')<div style="color:#dc2626;font-size:12px;margin-top:8px;font-weight:500">{{ $message }}</div>@enderror
+
+                <label style="display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:14px 16px;border-radius:12px;border:1.5px solid #a7f3d0;background:#ecfdf5;cursor:pointer">
+                    <input type="checkbox" name="allow_hybrid" value="1" {{ old('allow_hybrid', $pegawai->allow_hybrid) ? 'checked' : '' }} style="margin-top:3px;width:18px;height:18px;accent-color:#009540">
+                    <div>
+                        <div style="font-weight:700;font-size:13.5px;color:#065f46">Izinkan Mode Hybrid (Normal + Shift) — Khusus Persetujuan Admin</div>
+                        <div style="font-size:12px;color:#047857;margin-top:2px">Untuk pegawai yang bergantian minggu Normal (Senin–Jumat, misal Rekam Medis) dan minggu Shift (misal SO). Tanpa jadwal shift otomatis ikut jam kantor Normal (07:30–16:00, libur Sabtu–Minggu); saat minggu Shift tinggal input jadwal di menu Shift.</div>
+                    </div>
+                </label>
             </div>
         </div>
 

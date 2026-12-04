@@ -25,6 +25,7 @@ class User extends Authenticatable implements JWTSubject
         'unit',
         'jenis_absensi',
         'jenis_absensi_locked',
+        'allow_hybrid',
         'role',
         'device_id',
         'device_name',
@@ -44,6 +45,7 @@ class User extends Authenticatable implements JWTSubject
             'email_verified_at' => 'datetime',
             'device_bound_at' => 'datetime',
             'jenis_absensi_locked' => 'boolean',
+            'allow_hybrid' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -105,8 +107,13 @@ class User extends Authenticatable implements JWTSubject
         return (bool) preg_match('/\b(IT|SIMRS|SIRS|TEKNOLOGI INFORMASI)\b/i', $u);
     }
 
+    public function isHybrid(): bool
+    {
+        return (bool) $this->allow_hybrid || $this->isItUnit();
+    }
+
     public function canManageShift(): bool
     {
-        return $this->jenis_absensi === 'shift' || $this->isItUnit() || $this->isAdmin();
+        return $this->jenis_absensi === 'shift' || $this->isHybrid() || $this->isAdmin();
     }
 }
