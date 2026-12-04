@@ -169,7 +169,9 @@ class SkorController extends Controller
             $tglStr = $a->tanggal->format('Y-m-d');
             $hariKe = $a->tanggal->dayOfWeek;
             $jamKantorHari = config('attendance.jam_kantor')[$hariKe] ?? null;
-            $toleransi = (int) config('attendance.toleransi_menit', 15);
+            $toleransi = $a->shift
+                ? (int) config('attendance.toleransi_menit', 30)
+                : (int) config('attendance.toleransi_normal_menit', 30);
 
             $isOnCall = $pegawai->isItUnit() && $a->shift && (
                 $a->shift->jenis_shift === 'oncall' ||

@@ -108,14 +108,15 @@ class AbsensiController extends Controller
         }
 
         $status = 'hadir';
-        $toleransi = (int) config('attendance.toleransi_menit', 15);
+        $toleransiShift = (int) config('attendance.toleransi_menit', 30);
+        $toleransiNormal = (int) config('attendance.toleransi_normal_menit', 30);
 
         if ($shift) {
             $isOnCall = str_contains(strtolower((string) $shift->keterangan), 'on call')
                      || str_contains(strtolower((string) $shift->keterangan), 'on-call');
             if (!$isOnCall) {
                 $jamMasuk = Carbon::parse($today . ' ' . $shift->jam_masuk);
-                if (Carbon::now()->gt($jamMasuk->addMinutes($toleransi))) {
+                if (Carbon::now()->gt($jamMasuk->addMinutes($toleransiShift))) {
                     $status = 'terlambat';
                 }
             }
@@ -123,7 +124,7 @@ class AbsensiController extends Controller
             $hariIni   = Carbon::today()->dayOfWeek;
             $jamKantor = config('attendance.jam_kantor')[$hariIni] ?? ['masuk' => '07:30'];
             $jamMasuk  = Carbon::parse($today . ' ' . $jamKantor['masuk']);
-            if (Carbon::now()->gt($jamMasuk->addMinutes($toleransi))) {
+            if (Carbon::now()->gt($jamMasuk->addMinutes($toleransiNormal))) {
                 $status = 'terlambat';
             }
         }

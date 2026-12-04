@@ -17,7 +17,11 @@ return [
     // Hari libur mingguan pegawai Normal (Sabtu=6, Minggu=0)
     'hari_libur' => [0, 6],
 
-    'toleransi_menit' => 15,
+    // Toleransi keterlambatan pegawai Shift (menit)
+    'toleransi_menit' => (int) env('ABSENSI_TOLERANSI_MENIT', 30),
+
+    // Toleransi keterlambatan pegawai Normal (07:30 + 30 menit = 08:00, lewat 08:00 baru terlambat)
+    'toleransi_normal_menit' => (int) env('ABSENSI_TOLERANSI_NORMAL_MENIT', 30),
 
     // Aktifkan/nonaktifkan fitur kamera selfie di absensi web tanpa menghapus kodenya
     'web_camera_enabled' => env('ABSENSI_WEB_CAMERA', true),
