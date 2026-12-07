@@ -2,11 +2,27 @@
 @section('title', 'Tukar Shift')
 @section('breadcrumb')Kehadiran / <span>Tukar Shift</span>@endsection
 
+@push('styles')
+<style>
+    .tukar-shift-grid {
+        display: grid;
+        grid-template-columns: {{ auth()->user()->isAdmin() ? 'minmax(0, 1fr)' : '380px minmax(0, 1fr)' }};
+        gap: 24px;
+        align-items: start;
+    }
+    @media (max-width: 900px) {
+        .tukar-shift-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
+@endpush
+
 @section('content')
 <div style="font-size:22px;font-weight:800;color:var(--gray-900);margin-bottom:4px">Tukar Jadwal Shift</div>
 <div style="font-size:13px;color:var(--gray-400);margin-bottom:24px">Fasilitas pertukaran jadwal antar rekan sejawat (perawat/petugas).</div>
 
-<div style="display:grid;grid-template-columns: {{ auth()->user()->isAdmin() ? '1fr' : '380px 1fr' }}; gap:24px; align-items: start;">
+<div class="tukar-shift-grid">
     
     @if(!auth()->user()->isAdmin())
     {{-- Form Pengajuan --}}

@@ -2,11 +2,31 @@
 @section('title', 'Jadwal Shift')
 @section('breadcrumb')Kehadiran / <span>Jadwal Shift</span>@endsection
 
+@push('styles')
+<style>
+    .shift-layout-grid {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+    .shift-list-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    @media (max-width: 900px) {
+        .shift-layout-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
+@endpush
+
 @section('content')
 <div style="font-size:22px;font-weight:800;color:var(--gray-900);margin-bottom:4px">Jadwal Shift</div>
 <div style="font-size:13px;color:var(--gray-400);margin-bottom:24px">Kelola jadwal shift pegawai</div>
 
-<div style="display:grid;grid-template-columns:340px 1fr;gap:20px">
+<div class="shift-layout-grid">
 
     {{-- Form Tambah --}}
     <div class="card" style="align-self:start">
@@ -115,7 +135,7 @@
 
     {{-- Daftar Shift --}}
     <div class="card">
-        <div class="card-header">
+        <div class="card-header shift-list-header">
             <span><i class="bi bi-calendar3 me-2" style="color:var(--primary)"></i>Daftar Shift</span>
             <form style="display:flex;gap:8px">
                 <select name="bulan" class="form-control form-select" style="width:130px;padding:6px 10px;font-size:13px" onchange="this.form.submit()">
