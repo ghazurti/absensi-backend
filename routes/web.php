@@ -41,6 +41,7 @@ Route::middleware(['auth'])->group(function () {
     // Shift
     Route::get('/shift', [ShiftController::class, 'index'])->name('shift.index');
     Route::post('/shift', [ShiftController::class, 'store'])->name('shift.store');
+    Route::post('/shift/bulk-destroy', [ShiftController::class, 'bulkDestroy'])->name('shift.bulk-destroy');
     Route::delete('/shift/{shift}', [ShiftController::class, 'destroy'])->name('shift.destroy');
 
     // Izin

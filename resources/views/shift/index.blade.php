@@ -14,6 +14,25 @@
         flex-wrap: wrap;
         gap: 10px;
     }
+    .shift-action-col {
+        position: sticky;
+        right: 0;
+        background: #fff;
+        box-shadow: -4px 0 8px rgba(0, 0, 0, 0.04);
+        white-space: nowrap;
+    }
+    .shift-bulk-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        background: #fef2f2;
+        border-bottom: 1px solid #fecaca;
+    }
+    .shift-bulk-bar.show {
+        display: flex;
+    }
     @media (max-width: 900px) {
         .shift-layout-grid {
             grid-template-columns: minmax(0, 1fr);
@@ -152,17 +171,36 @@
                 </select>
             </form>
         </div>
+        @if($shifts->isNotEmpty())
+        <form id="bulkDeleteForm" action="{{ route('shift.bulk-destroy') }}" method="POST"
+            onsubmit="return confirm('Hapus semua jadwal shift yang dipilih?')">
+            @csrf
+            <div id="shiftBulkBar" class="shift-bulk-bar">
+                <span style="font-size:13px;font-weight:600;color:#991b1b">
+                    <span id="shiftSelectedCount">0</span> jadwal dipilih
+                </span>
+                <button type="submit" class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600">
+                    <i class="bi bi-trash me-1"></i> Hapus Terpilih
+                </button>
+            </div>
+        </form>
+        @endif
         <div style="overflow-x:auto">
             <table>
                 <thead>
                     <tr>
+                        <th style="width:36px">
+                            @if($shifts->isNotEmpty())
+                            <input type="checkbox" id="checkAllShifts" onchange="toggleAllShifts(this)" style="width:16px;height:16px;cursor:pointer">
+                            @endif
+                        </th>
                         <th>Tanggal</th>
                         @if(auth()->user()->isAdmin())<th>Pegawai</th>@endif
                         <th>Shift</th>
                         <th>Jam Masuk</th>
                         <th>Jam Keluar</th>
                         <th>Keterangan</th>
-                        <th></th>
+                        <th class="shift-action-col">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -172,7 +210,11 @@
                         $sc = $shiftColors[$shift->jenis_shift] ?? ['#f3f4f6','#374151'];
                     @endphp
                     <tr>
-                        <td style="font-weight:600">
+                        <td>
+                            <input type="checkbox" name="shift_ids[]" value="{{ $shift->id }}" form="bulkDeleteForm"
+                                class="shift-checkbox" onchange="updateBulkDeleteBar()" style="width:16px;height:16px;cursor:pointer">
+                        </td>
+                        <td style="font-weight:600;white-space:nowrap">
                             {{ \Carbon\Carbon::parse($shift->tanggal)->locale('id')->isoFormat('ddd, D MMM Y') }}
                         </td>
                         @if(auth()->user()->isAdmin())
@@ -186,11 +228,11 @@
                         <td style="font-weight:600">{{ $shift->jam_masuk }}</td>
                         <td style="font-weight:600">{{ $shift->jam_keluar }}</td>
                         <td style="color:var(--gray-400);font-size:12px">{{ $shift->keterangan ?? '-' }}</td>
-                        <td>
+                        <td class="shift-action-col">
                             <form action="{{ route('shift.destroy', $shift) }}" method="POST"
                                 onsubmit="return confirm('Hapus shift ini?')">
                                 @csrf @method('DELETE')
-                                <button class="btn btn-icon btn-outline btn-sm" style="color:#dc2626;border-color:#fecaca">
+                                <button class="btn btn-icon btn-outline btn-sm" title="Hapus shift" style="color:#dc2626;border-color:#fecaca">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
@@ -198,7 +240,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" style="text-align:center;padding:48px;color:var(--gray-400)">
+                        <td colspan="8" style="text-align:center;padding:48px;color:var(--gray-400)">
                             <i class="bi bi-calendar-x" style="font-size:36px;display:block;margin-bottom:10px;opacity:.3"></i>
                             Tidak ada shift pada periode ini
                         </td>
@@ -265,6 +307,27 @@ function syncEndDate() {
         if (!endInput.value || endInput.value < start) {
             endInput.value = start;
         }
+    }
+}
+
+function toggleAllShifts(master) {
+    document.querySelectorAll('.shift-checkbox').forEach(cb => {
+        cb.checked = master.checked;
+    });
+    updateBulkDeleteBar();
+}
+
+function updateBulkDeleteBar() {
+    const checkboxes = document.querySelectorAll('.shift-checkbox');
+    const checked = document.querySelectorAll('.shift-checkbox:checked').length;
+    const bar = document.getElementById('shiftBulkBar');
+    const countEl = document.getElementById('shiftSelectedCount');
+    const master = document.getElementById('checkAllShifts');
+    if (countEl) countEl.textContent = checked;
+    if (bar) bar.classList.toggle('show', checked > 0);
+    if (master) {
+        master.checked = checkboxes.length > 0 && checked === checkboxes.length;
+        master.indeterminate = checked > 0 && checked < checkboxes.length;
     }
 }
 

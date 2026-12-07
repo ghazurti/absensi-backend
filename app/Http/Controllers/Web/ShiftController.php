@@ -114,4 +114,21 @@ class ShiftController extends Controller
         $shift->delete();
         return back()->with('success', 'Shift berhasil dihapus.');
     }
+
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'shift_ids' => 'required|array|min:1',
+            'shift_ids.*' => 'integer|exists:shifts,id',
+        ]);
+
+        $user = auth()->user();
+        $query = Shift::whereIn('id', $request->shift_ids);
+        if (!$user->isAdmin()) {
+            $query->where('user_id', $user->id);
+        }
+
+        $deleted = $query->delete();
+        return back()->with('success', "$deleted jadwal shift berhasil dihapus.");
+    }
 }
