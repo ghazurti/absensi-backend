@@ -34,7 +34,7 @@ class SkorController extends Controller
 
         if ($authUser->isAdmin()) {
             $userId   = $request->get('user_id');
-            $pegawais = User::whereIn('role', ['pegawai', 'kepala_unit'])
+            $pegawais = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->when($unit, fn($q) => $q->where('unit', $unit))
                 ->orderBy('name')->get();
             $units   = User::whereNotNull('unit')

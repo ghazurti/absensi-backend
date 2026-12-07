@@ -23,7 +23,7 @@ class ShiftController extends Controller
 
         $shifts = $query->orderBy('tanggal')->get();
         $users = $user->isAdmin()
-            ? User::whereIn('role', ['pegawai', 'kepala_unit'])
+            ? User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->where(function ($q) {
                     $q->where('jenis_absensi', 'shift')
                       ->orWhereIn('unit', ['IT', 'SIMRS', 'Instalasi SIMRS', 'Instalasi IT', 'SIRS', 'TI'])

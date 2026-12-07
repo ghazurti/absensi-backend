@@ -9,7 +9,7 @@
 
     .absensi-grid { 
         display: grid; 
-        grid-template-columns: {{ auth()->user()->isAdmin() ? '1fr' : '380px 1fr' }}; 
+        grid-template-columns: 380px minmax(0, 1fr); 
         gap: 20px; 
     }
 
@@ -58,7 +58,6 @@
 <div class="absensi-grid">
 
     {{-- KIRI: Panel Absensi --}}
-    @if(!auth()->user()->isAdmin())
     <div>
         <div class="card">
             <div class="card-header">
@@ -200,7 +199,6 @@
             </div>
         </div>
     </div>
-    @endif
 
     {{-- KANAN: Riwayat --}}
     <div class="card">
@@ -287,7 +285,6 @@
 @endsection
 
 @push('scripts')
-@if(!auth()->user()->isAdmin())
 <script>
 const webCameraEnabled = @json((bool) config('attendance.web_camera_enabled', true));
 let stream = null, capturedBlob = null, gpsLat = null, gpsLng = null;
@@ -443,5 +440,4 @@ async function submitFingerprint(template) {
     }
 }
 </script>
-@endif
 @endpush

@@ -438,7 +438,6 @@
             </a>
         </div>
 
-        @if(auth()->user()->role !== 'admin')
         <div class="nav-section">Kehadiran</div>
 
         <div class="nav-item">
@@ -465,6 +464,7 @@
             </div>
         </div>
 
+        @if(auth()->user()->role !== 'admin')
         <div class="nav-item">
             <button class="nav-link {{ request()->routeIs('izin.*') ? 'active open' : '' }}"
                 onclick="toggleMenu('menu-izin', this)">
