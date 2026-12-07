@@ -31,4 +31,13 @@ class Shift extends Model
     {
         return $this->hasOne(Absensi::class);
     }
+
+    public function isOnCall(): bool
+    {
+        $ket = strtolower((string) $this->keterangan);
+        return $this->jenis_shift === 'oncall'
+            || str_contains($ket, 'on call')
+            || str_contains($ket, 'on-call')
+            || str_contains($ket, 'oncall');
+    }
 }

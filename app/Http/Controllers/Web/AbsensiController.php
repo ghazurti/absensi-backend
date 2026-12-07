@@ -125,9 +125,7 @@ class AbsensiController extends Controller
         $toleransiNormal = (int) config('attendance.toleransi_normal_menit', 30);
 
         if ($shift) {
-            $isOnCall = str_contains(strtolower((string) $shift->keterangan), 'on call')
-                     || str_contains(strtolower((string) $shift->keterangan), 'on-call');
-            if (!$isOnCall) {
+            if (!$shift->isOnCall()) {
                 $jamMasuk = Carbon::parse($today . ' ' . $shift->jam_masuk);
                 if (Carbon::now()->gt($jamMasuk->addMinutes($toleransiShift))) {
                     $status = 'terlambat';

@@ -58,7 +58,7 @@ class Absensi extends Model
 
         if ($this->shift) {
             // Shift On-Call fleksibel tidak kena PSW
-            if ($this->shift->jenis_shift === 'oncall' || str_contains(strtolower((string) $this->shift->keterangan), 'on call') || str_contains(strtolower((string) $this->shift->keterangan), 'on-call')) {
+            if ($this->shift->isOnCall()) {
                 return false;
             }
             $jamMasuk = Carbon::parse($tanggalStr . ' ' . $this->shift->jam_masuk);

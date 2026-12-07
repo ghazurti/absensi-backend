@@ -173,11 +173,7 @@ class SkorController extends Controller
                 ? (int) config('attendance.toleransi_menit', 30)
                 : (int) config('attendance.toleransi_normal_menit', 30);
 
-            $isOnCall = $pegawai->isItUnit() && $a->shift && (
-                $a->shift->jenis_shift === 'oncall' ||
-                str_contains(strtolower((string) $a->shift->keterangan), 'on call') ||
-                str_contains(strtolower((string) $a->shift->keterangan), 'on-call')
-            );
+            $isOnCall = $a->shift && $a->shift->isOnCall();
 
             $strMasuk = $a->shift ? $a->shift->jam_masuk : ($jamKantorHari['masuk'] ?? null);
             $strKeluar = $a->shift ? $a->shift->jam_keluar : ($jamKantorHari['keluar'] ?? null);
