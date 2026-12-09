@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Absensi;
 use App\Models\Shift;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ShiftController extends Controller
@@ -26,7 +28,39 @@ class ShiftController extends Controller
             $query->where('user_id', $request->user_id);
         }
 
-        return response()->json($query->orderBy('tanggal')->get());
+        $shifts = $query->orderBy('tanggal')->orderBy('jam_masuk')->orderBy('id')->get();
+
+        // Untuk kompatibilitas APK Flutter (.firstOrNull), urutkan shift hari ini milik pegawai:
+        // 1) Shift yang sedang aktif (sudah check-in, belum check-out)
+        // 2) Shift yang belum check-in (paling awal jam_masuk-nya)
+        // 3) Shift yang sudah selesai check-out
+        $targetUserId = (!$user->isAdmin()) ? $user->id : ($request->filled('user_id') ? (int) $request->user_id : null);
+        if ($targetUserId) {
+            $today = Carbon::today()->toDateString();
+            $todayAbsensis = Absensi::where('user_id', $targetUserId)
+                ->whereDate('tanggal', $today)
+                ->whereNotNull('shift_id')
+                ->get()
+                ->keyBy('shift_id');
+
+            $shifts = $shifts->sortBy(function (Shift $s) use ($today, $todayAbsensis) {
+                $tgl = $s->tanggal instanceof Carbon ? $s->tanggal->format('Y-m-d') : substr((string) $s->tanggal, 0, 10);
+                $prio = 5;
+                if ($tgl === $today) {
+                    $abs = $todayAbsensis->get($s->id);
+                    if ($abs && $abs->check_in && !$abs->check_out) {
+                        $prio = 0; // Sedang aktif
+                    } elseif (!$abs || !$abs->check_in) {
+                        $prio = 1; // Berikutnya (belum absen masuk)
+                    } else {
+                        $prio = 2; // Sudah selesai
+                    }
+                }
+                return sprintf('%s-%d-%s-%010d', $tgl, $prio, $s->jam_masuk ?? '00:00', $s->id);
+            })->values();
+        }
+
+        return response()->json($shifts);
     }
 
     public function store(Request $request)
@@ -46,18 +80,37 @@ class ShiftController extends Controller
             'keterangan' => 'nullable|string',
         ]);
 
-        $shift = Shift::updateOrCreate(
-            [
+        // Izinkan hingga 2 shift berbeda dalam 1 hari (unik per user + tanggal + jenis_shift)
+        $existingSame = Shift::where('user_id', $user->id)
+            ->whereDate('tanggal', $request->tanggal)
+            ->where('jenis_shift', $request->jenis_shift)
+            ->first();
+
+        if ($existingSame) {
+            $existingSame->update([
+                'jam_masuk' => $request->jam_masuk,
+                'jam_keluar' => $request->jam_keluar,
+                'keterangan' => $request->keterangan,
+            ]);
+            $shift = $existingSame;
+        } else {
+            $todayCount = Shift::where('user_id', $user->id)
+                ->whereDate('tanggal', $request->tanggal)
+                ->count();
+            if ($todayCount >= 2) {
+                return response()->json([
+                    'message' => 'Maksimal 2 jadwal shift dalam 1 hari. Hapus salah satu shift terlebih dahulu jika ingin mengganti.'
+                ], 422);
+            }
+            $shift = Shift::create([
                 'user_id' => $user->id,
                 'tanggal' => $request->tanggal,
-            ],
-            [
                 'jenis_shift' => $request->jenis_shift,
                 'jam_masuk' => $request->jam_masuk,
                 'jam_keluar' => $request->jam_keluar,
                 'keterangan' => $request->keterangan,
-            ]
-        );
+            ]);
+        }
 
         return response()->json(['message' => 'Shift berhasil disimpan', 'shift' => $shift], 201);
     }

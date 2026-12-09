@@ -81,16 +81,33 @@ class ShiftController extends Controller
                     $jamKeluar = '17:00';
                 }
 
-                Shift::updateOrCreate(
-                    ['user_id' => $userId, 'tanggal' => $tanggal],
-                    [
+                $existingSame = Shift::where('user_id', $userId)
+                    ->whereDate('tanggal', $tanggal)
+                    ->where('jenis_shift', $request->jenis_shift)
+                    ->first();
+
+                if ($existingSame) {
+                    $existingSame->update([
+                        'jam_masuk' => $jamMasuk,
+                        'jam_keluar' => $jamKeluar,
+                        'keterangan' => $request->keterangan,
+                    ]);
+                    $count++;
+                } else {
+                    $dayCount = Shift::where('user_id', $userId)->whereDate('tanggal', $tanggal)->count();
+                    if ($dayCount >= 2) {
+                        continue; // Maksimal 2 shift per hari
+                    }
+                    Shift::create([
+                        'user_id' => $userId,
+                        'tanggal' => $tanggal,
                         'jenis_shift' => $request->jenis_shift,
                         'jam_masuk' => $jamMasuk,
                         'jam_keluar' => $jamKeluar,
                         'keterangan' => $request->keterangan,
-                    ]
-                );
-                $count++;
+                    ]);
+                    $count++;
+                }
             }
         }
 
