@@ -79,12 +79,12 @@
     </div>
     <div style="display:flex;gap:8px">
         @if($pegawai && $skor)
-        <a href="{{ route('skor.cetak', ['user_id'=>$pegawai->id,'bulan'=>$bulan,'tahun'=>$tahun]) }}"
+        <a href="{{ route('skor.cetak', ['user_id'=>$pegawai->id,'bulan'=>$bulan,'tahun'=>$tahun,'jenis'=>$jenis]) }}"
             target="_blank" class="btn btn-primary">
             <i class="bi bi-printer"></i> Cetak / PDF
         </a>
         @endif
-        <a href="{{ route('skor.export', ['bulan'=>$bulan,'tahun'=>$tahun,'unit'=>$unit]) }}"
+        <a href="{{ route('skor.export', ['bulan'=>$bulan,'tahun'=>$tahun,'unit'=>$unit,'jenis'=>$jenis]) }}"
             class="btn" style="background:#16a34a;color:#fff;display:flex;align-items:center;gap:6px">
             <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
@@ -97,11 +97,20 @@
         <form style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
             <div>
                 <label class="form-label" style="font-size:12px">Unit</label>
-                <select name="unit" class="form-control form-select" style="min-width:180px">
+                <select name="unit" class="form-control form-select" style="min-width:180px" onchange="this.form.submit()">
                     <option value="">-- Semua Unit --</option>
                     @foreach($units as $u)
                     <option value="{{ $u }}" {{ $unit == $u ? 'selected' : '' }}>{{ $u }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:12px">Jenis Jadwal</label>
+                <select name="jenis" class="form-control form-select" style="min-width:150px" onchange="this.form.submit()">
+                    <option value="">-- Semua Jenis --</option>
+                    <option value="normal" {{ ($jenis ?? '') === 'normal' ? 'selected' : '' }}>Normal</option>
+                    <option value="shift" {{ ($jenis ?? '') === 'shift' ? 'selected' : '' }}>Shift</option>
+                    <option value="oncall" {{ ($jenis ?? '') === 'oncall' ? 'selected' : '' }}>On-Call</option>
                 </select>
             </div>
             <div>
@@ -240,6 +249,9 @@
         <div class="card-header">
             <span><i class="bi bi-table me-2" style="color:var(--primary)"></i>Detail Perhitungan Skor</span>
             <span style="font-size:12px;color:var(--gray-400);font-weight:400">
+                @if(!empty($jenis))
+                    Jenis: <strong>{{ $jenis === 'oncall' ? 'On-Call' : ucfirst($jenis) }}</strong> &bull;
+                @endif
                 Periode: {{ \Carbon\Carbon::create($tahun,$bulan)->locale('id')->isoFormat('MMMM YYYY') }}
             </span>
         </div>

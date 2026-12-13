@@ -31,39 +31,36 @@ class SkorController extends Controller
         $bulan    = (int) $request->get('bulan', Carbon::now()->month);
         $tahun    = (int) $request->get('tahun', Carbon::now()->year);
         $unit     = $request->get('unit');
+        $jenis    = $this->normalizeJenis($request->get('jenis'));
 
         if ($authUser->isAdmin()) {
             $userId   = $request->get('user_id');
-            $pegawais = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
-                ->when($unit, fn($q) => $q->where('unit', $unit))
-                ->orderBy('name')->get();
+            $pegawaiQuery = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
+                ->when($unit, fn($q) => $q->where('unit', $unit));
+            self::applyJenisFilterToUsers($pegawaiQuery, $jenis, $bulan, $tahun);
+            $pegawais = $pegawaiQuery->orderBy('name')->get();
             $units   = User::whereNotNull('unit')
                 ->distinct()->orderBy('unit')->pluck('unit');
-            $pegawai = $userId ? User::find($userId) : null;
+            $pegawai = $userId ? $pegawais->firstWhere('id', (int) $userId) : null;
         } elseif ($authUser->isKepalaUnit()) {
             $userId   = $request->get('user_id');
             $unit     = $authUser->unit; // Force to their own unit
-            $pegawais = User::where('role', 'pegawai')
-                ->where('unit', $unit)
-                ->orderBy('name')->get();
+            $pegawaiQuery = User::where('role', 'pegawai')
+                ->where('unit', $unit);
+            self::applyJenisFilterToUsers($pegawaiQuery, $jenis, $bulan, $tahun);
+            $pegawais = $pegawaiQuery->orderBy('name')->get();
             $units    = collect([$unit]);
-            $pegawai  = $userId ? User::where('unit', $unit)->find($userId) : null;
-            
-            // If no user selected, don't show anyone by default or show the first subordinate
-            if (!$pegawai && $pegawais->count() > 0 && $request->has('user_id')) {
-                // User requested an ID but not in their unit
-                $pegawai = null;
-            }
+            $pegawai  = $userId ? $pegawais->firstWhere('id', (int) $userId) : null;
         } else {
             $pegawai  = $authUser;
             $pegawais = collect([$pegawai]);
             $units    = collect();
         }
 
-        $skor = $pegawai ? $this->hitungSkor($pegawai, $bulan, $tahun) : null;
+        $skor = $pegawai ? $this->hitungSkor($pegawai, $bulan, $tahun, null, $jenis) : null;
         $pejabatPenilai = User::where('role', 'admin')->first();
 
-        return view('laporan.skor', compact('pegawais', 'pegawai', 'skor', 'bulan', 'tahun', 'pejabatPenilai', 'unit', 'units'));
+        return view('laporan.skor', compact('pegawais', 'pegawai', 'skor', 'bulan', 'tahun', 'pejabatPenilai', 'unit', 'units', 'jenis'));
     }
 
     public function exportExcel(Request $request)
@@ -73,15 +70,19 @@ class SkorController extends Controller
             $bulan  = (int) $request->get('bulan', Carbon::now()->month);
             $tahun  = (int) $request->get('tahun', Carbon::now()->year);
             $unit   = $request->get('unit');
+            $jenis  = $this->normalizeJenis($request->get('jenis'));
 
             if ($authUser->isKepalaUnit()) {
                 $unit = $authUser->unit;
             }
 
             $namaBulan = Carbon::create($tahun, $bulan)->locale('id')->isoFormat('MMMM-YYYY');
-            $filename  = 'skor-kehadiran-' . ($unit ? strtolower(str_replace(' ', '-', $unit)) . '-' : '') . $namaBulan . '.xlsx';
+            $filename  = 'skor-kehadiran-'
+                . ($unit ? strtolower(str_replace(' ', '-', $unit)) . '-' : '')
+                . ($jenis ? $jenis . '-' : '')
+                . $namaBulan . '.xlsx';
 
-            return Excel::download(new SkorExport($bulan, $tahun, $unit), $filename);
+            return Excel::download(new SkorExport($bulan, $tahun, $unit, $jenis), $filename);
         } catch (\Throwable $e) {
             Log::error('Error Export Excel Skor (Fatal): ' . $e->getMessage(), [
                 'file' => $e->getFile(),
@@ -98,6 +99,7 @@ class SkorController extends Controller
         $authUser = auth()->user();
         $bulan    = (int) $request->get('bulan', Carbon::now()->month);
         $tahun    = (int) $request->get('tahun', Carbon::now()->year);
+        $jenis    = $this->normalizeJenis($request->get('jenis'));
         
         if ($authUser->isAdmin()) {
             $userId = $request->get('user_id', $authUser->id);
@@ -118,16 +120,93 @@ class SkorController extends Controller
             abort(403);
         }
 
-        $skor = $this->hitungSkor($pegawai, $bulan, $tahun);
+        $skor = $this->hitungSkor($pegawai, $bulan, $tahun, null, $jenis);
         $pejabatPenilai = User::where('role', 'admin')->first();
 
-        return view('laporan.skor-cetak', compact('pegawai', 'skor', 'bulan', 'tahun', 'pejabatPenilai'));
+        return view('laporan.skor-cetak', compact('pegawai', 'skor', 'bulan', 'tahun', 'pejabatPenilai', 'jenis'));
+    }
+
+    public function normalizeJenis(?string $jenis): ?string
+    {
+        $val = strtolower(trim((string) $jenis));
+        return in_array($val, ['normal', 'shift', 'oncall'], true) ? $val : null;
+    }
+
+    public static function applyJenisFilterToUsers($query, ?string $jenis, int $bulan, int $tahun): void
+    {
+        if (!$jenis) {
+            return;
+        }
+
+        $onCallConstraint = function ($sq) {
+            $sq->where('jenis_shift', 'oncall')
+                ->orWhereRaw('LOWER(COALESCE(keterangan, "")) LIKE ?', ['%on call%'])
+                ->orWhereRaw('LOWER(COALESCE(keterangan, "")) LIKE ?', ['%on-call%'])
+                ->orWhereRaw('LOWER(COALESCE(keterangan, "")) LIKE ?', ['%oncall%']);
+        };
+
+        if ($jenis === 'normal') {
+            $query->where(function ($q) use ($bulan, $tahun) {
+                $q->whereNull('jenis_absensi')
+                    ->orWhere('jenis_absensi', 'normal')
+                    ->orWhereHas('absensis', function ($aq) use ($bulan, $tahun) {
+                        $aq->whereMonth('tanggal', $bulan)
+                            ->whereYear('tanggal', $tahun)
+                            ->whereNull('shift_id');
+                    });
+            });
+        } elseif ($jenis === 'shift') {
+            $query->where(function ($q) use ($bulan, $tahun, $onCallConstraint) {
+                $q->where('jenis_absensi', 'shift')
+                    ->orWhereHas('absensis', function ($aq) use ($bulan, $tahun, $onCallConstraint) {
+                        $aq->whereMonth('tanggal', $bulan)
+                            ->whereYear('tanggal', $tahun)
+                            ->whereNotNull('shift_id')
+                            ->whereHas('shift', fn($sq) => $sq->whereNot($onCallConstraint));
+                    });
+            });
+        } elseif ($jenis === 'oncall') {
+            $query->where(function ($q) use ($bulan, $tahun, $onCallConstraint) {
+                $q->whereHas('shifts', function ($sq) use ($bulan, $tahun, $onCallConstraint) {
+                    $sq->whereMonth('tanggal', $bulan)
+                        ->whereYear('tanggal', $tahun)
+                        ->where($onCallConstraint);
+                })->orWhereHas('absensis', function ($aq) use ($bulan, $tahun, $onCallConstraint) {
+                    $aq->whereMonth('tanggal', $bulan)
+                        ->whereYear('tanggal', $tahun)
+                        ->whereHas('shift', $onCallConstraint);
+                });
+            });
+        }
+    }
+
+    public static function filterAbsensisByJenis($absensis, ?string $jenis)
+    {
+        if (!$jenis) {
+            return $absensis;
+        }
+
+        return $absensis->filter(function (Absensi $a) use ($jenis) {
+            $isOnCall = $a->shift && $a->shift->isOnCall();
+
+            if ($jenis === 'normal') {
+                return $a->shift_id === null;
+            }
+            if ($jenis === 'shift') {
+                return $a->shift_id !== null && !$isOnCall;
+            }
+            if ($jenis === 'oncall') {
+                return $isOnCall;
+            }
+
+            return true;
+        })->values();
     }
 
     /**
      * Hitung skor kehadiran pegawai berdasarkan data absensi
      */
-    public function hitungSkor(User $pegawai, int $bulan, int $tahun, $absensis = null): array
+    public function hitungSkor(User $pegawai, int $bulan, int $tahun, $absensis = null, ?string $jenis = null): array
     {
         if ($absensis === null) {
             $absensis = Absensi::with('shift')
@@ -136,6 +215,8 @@ class SkorController extends Controller
                 ->whereYear('tanggal', $tahun)
                 ->get();
         }
+
+        $absensis = self::filterAbsensisByJenis($absensis, $jenis);
 
         $kt = [
             'KT1' => 0, 'KT2' => 0, 'KT3' => 0, 'KT4' => 0,

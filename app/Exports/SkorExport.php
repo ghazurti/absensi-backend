@@ -20,22 +20,25 @@ class SkorExport implements FromArray, WithHeadings, WithTitle, WithStyles, With
     protected int $bulan;
     protected int $tahun;
     protected ?string $unit;
+    protected ?string $jenis;
 
-    public function __construct(int $bulan, int $tahun, ?string $unit = null)
+    public function __construct(int $bulan, int $tahun, ?string $unit = null, ?string $jenis = null)
     {
         $this->bulan = $bulan;
         $this->tahun = $tahun;
         $this->unit = $unit;
+        $this->jenis = $jenis;
     }
 
     public function array(): array
     {
         $skorController = new SkorController();
 
-        $users = User::where('role', 'pegawai')
-            ->when($this->unit, fn($q) => $q->where('unit', $this->unit))
-            ->orderBy('unit')->orderBy('name')
-            ->get();
+        $userQuery = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
+            ->when($this->unit, fn($q) => $q->where('unit', $this->unit));
+        SkorController::applyJenisFilterToUsers($userQuery, $this->jenis, $this->bulan, $this->tahun);
+
+        $users = $userQuery->orderBy('unit')->orderBy('name')->get();
 
         // Eager load all absensis for relevant users in one query
         $allAbsensis = Absensi::with('shift')
@@ -48,7 +51,7 @@ class SkorExport implements FromArray, WithHeadings, WithTitle, WithStyles, With
         $rows = [];
         foreach ($users as $i => $user) {
             $userAbsensis = $allAbsensis->get($user->id, collect());
-            $skor = $skorController->hitungSkor($user, $this->bulan, $this->tahun, $userAbsensis);
+            $skor = $skorController->hitungSkor($user, $this->bulan, $this->tahun, $userAbsensis, $this->jenis);
 
             $rows[] = [
                 $i + 1,
@@ -73,9 +76,19 @@ class SkorExport implements FromArray, WithHeadings, WithTitle, WithStyles, With
     public function headings(): array
     {
         $namaBulan = Carbon::create($this->tahun, $this->bulan)->locale('id')->isoFormat('MMMM YYYY');
+        $jenisLabel = match ($this->jenis) {
+            'normal' => 'Normal',
+            'shift'  => 'Shift',
+            'oncall' => 'On-Call',
+            default  => null,
+        };
         return [
             ['REKAPITULASI SKOR KEHADIRAN PEGAWAI'],
-            [($this->unit ? 'Unit: ' . $this->unit . ' | ' : '') . 'Periode: ' . $namaBulan],
+            [
+                ($this->unit ? 'Unit: ' . $this->unit . ' | ' : '')
+                . ($jenisLabel ? 'Jenis: ' . $jenisLabel . ' | ' : '')
+                . 'Periode: ' . $namaBulan
+            ],
             [],
             [
                 'No',

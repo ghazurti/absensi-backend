@@ -104,7 +104,7 @@
 <body>
 
 <div class="print-bar no-print">
-    <a href="{{ route('skor.index', ['user_id'=>$pegawai->id,'bulan'=>$bulan,'tahun'=>$tahun]) }}" style="text-decoration:none; color:#333;">
+    <a href="{{ route('skor.index', ['user_id'=>$pegawai->id,'bulan'=>$bulan,'tahun'=>$tahun,'jenis'=>$jenis ?? null]) }}" style="text-decoration:none; color:#333;">
         ← Kembali
     </a>
     <strong>Preview Cetak Skor Kehadiran</strong>
@@ -114,7 +114,7 @@
 <div style="text-align: left;">
     <div class="doc-title">A. LEMBAR PERHITUNGAN SKOR KEHADIRAN PEGAWAI</div>
     <div style="font-size: 10pt; margin-bottom: 10px;">
-        Periode Penilaian : Bulan {{ \Carbon\Carbon::create($tahun,$bulan)->locale('id')->isoFormat('MMMM YYYY') }}<br>
+        Periode Penilaian : Bulan {{ \Carbon\Carbon::create($tahun,$bulan)->locale('id')->isoFormat('MMMM YYYY') }}@if(!empty($jenis)) ({{ $jenis === 'oncall' ? 'On-Call' : ucfirst($jenis) }})@endif<br>
         SKPD : DINAS KESEHATAN / RSUD KOTA BAUBAU
     </div>
 </div>
