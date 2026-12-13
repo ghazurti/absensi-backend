@@ -146,7 +146,7 @@
         <div>
             <div class="sc-label" style="font-size:11px">Alpha Hari Ini</div>
             <div class="sc-val" style="font-size:20px;color:#991b1b">{{ $data['alpha_hari_ini'] }}</div>
-            <div style="font-size:10px;color:var(--gray-400)">Belum Check-in</div>
+            <div style="font-size:10px;color:var(--gray-400)">{{ !empty($data['is_hari_libur']) ? 'Hari Libur (Jadwal Shift)' : 'Belum Check-in' }}</div>
         </div>
         <div class="sc-icon" style="background:#fef2f2;color:#991b1b;width:32px;height:32px;font-size:14px"><i class="bi bi-person-x"></i></div>
     </div>

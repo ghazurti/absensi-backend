@@ -21,7 +21,36 @@ class DashboardController extends Controller
 
         if ($user->isAdmin()) {
             $totalPegawai = User::whereIn('role', ['pegawai', 'kepala_unit'])->count();
-            $sudahCheckinIds = Absensi::whereDate('tanggal', $today)->whereNotNull('check_in')->pluck('user_id');
+            $sudahCheckinIds = Absensi::whereDate('tanggal', $today)
+                ->where(function ($q) {
+                    $q->whereNotNull('check_in')
+                        ->orWhereIn('status', ['hadir', 'terlambat', 'izin', 'sakit']);
+                })
+                ->pluck('user_id');
+            $izinApprovedIds = Izin::where('tanggal_mulai', '<=', $today)
+                ->where('tanggal_selesai', '>=', $today)
+                ->where('status', 'approved')
+                ->pluck('user_id');
+            $excludedAlphaIds = $sudahCheckinIds->merge($izinApprovedIds)->unique();
+
+            $isHariLiburNormal = in_array(Carbon::today()->dayOfWeek, config('attendance.hari_libur', [0, 6]), true)
+                || Libur::whereDate('tanggal', $today)->exists();
+            $shiftHariIniIds = Shift::whereDate('tanggal', $today)->pluck('user_id')->unique();
+
+            $alphaQuery = User::whereIn('role', ['pegawai', 'kepala_unit'])
+                ->whereNotIn('id', $excludedAlphaIds);
+
+            if ($isHariLiburNormal) {
+                $alphaQuery->whereIn('id', $shiftHariIniIds);
+            } else {
+                $alphaQuery->where(function ($q) use ($shiftHariIniIds) {
+                    $q->whereNull('jenis_absensi')
+                        ->orWhere('jenis_absensi', '!=', 'shift')
+                        ->orWhereIn('id', $shiftHariIniIds);
+                });
+            }
+
+            $alphaHariIni = $alphaQuery->count();
             $totalDays = Carbon::now()->day;
 
             // stats_unit: 2 query gabungan, bukan N+1
@@ -63,9 +92,8 @@ class DashboardController extends Controller
                     ->whereNull('check_out')
                     ->whereNotIn('status', ['izin', 'sakit', 'alpha'])
                     ->count(),
-                'alpha_hari_ini'     => User::whereIn('role', ['pegawai', 'kepala_unit'])
-                    ->whereNotIn('id', $sudahCheckinIds)
-                    ->count(),
+                'alpha_hari_ini'     => $alphaHariIni,
+                'is_hari_libur'      => $isHariLiburNormal,
                 'izin_hari_ini'      => Izin::where('tanggal_mulai', '<=', $today)->where('tanggal_selesai', '>=', $today)->count(),
                 'rekap_bulan'        => Absensi::whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)
                     ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
