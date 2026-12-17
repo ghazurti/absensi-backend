@@ -26,7 +26,7 @@ class DashboardController extends Controller
 
     private function adminDashboard($today, $bulan, $tahun)
     {
-        $totalPegawai = User::where('role', 'pegawai')->count();
+        $totalPegawai = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])->count();
         $hadirHariIni = Absensi::whereDate('tanggal', $today)
             ->whereIn('status', ['hadir', 'terlambat'])
             ->distinct('user_id')
@@ -36,7 +36,7 @@ class DashboardController extends Controller
             ->distinct('user_id')
             ->count('user_id');
         $sudahAbsenUnik = Absensi::whereDate('tanggal', $today)
-            ->whereHas('user', fn($q) => $q->where('role', 'pegawai'))
+            ->whereHas('user', fn($q) => $q->whereIn('role', ['pegawai', 'kepala_unit', 'admin']))
             ->distinct('user_id')
             ->count('user_id');
         $absenHariIni = max(0, $totalPegawai - $sudahAbsenUnik);

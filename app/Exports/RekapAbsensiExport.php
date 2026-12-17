@@ -29,7 +29,7 @@ class RekapAbsensiExport implements FromArray, WithHeadings, WithTitle, WithStyl
 
     public function array(): array
     {
-        $users = User::where('role', 'pegawai')
+        $users = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->when($this->unit, fn($q) => $q->where('unit', $this->unit))
             ->with(['absensis' => function ($q) {
                 $q->whereMonth('tanggal', $this->bulan)->whereYear('tanggal', $this->tahun);

@@ -33,11 +33,11 @@ class LaporanController extends Controller
         if ($authUser->isKepalaUnit()) {
             $units = collect([$authUser->unit]);
         } else {
-            $units = User::where('role', 'pegawai')->whereNotNull('unit')
+            $units = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])->whereNotNull('unit')
                 ->distinct()->orderBy('unit')->pluck('unit');
         }
 
-        $pegawais = User::where('role', 'pegawai')
+        $pegawais = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->when($unit, fn($q) => $q->where('unit', $unit))
             ->orderBy('name')->get();
 
@@ -46,7 +46,7 @@ class LaporanController extends Controller
         $harianStats = ['total' => 0, 'sudah' => 0, 'belum' => 0];
         if ($mode === 'harian') {
             $tglStr = Carbon::parse($tanggal)->toDateString();
-            $allUsers = User::where('role', 'pegawai')
+            $allUsers = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->when($unit, fn($q) => $q->where('unit', $unit))
                 ->when($search !== '', fn($q) => $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -250,7 +250,7 @@ class LaporanController extends Controller
             $unit = $authUser->unit;
         }
 
-        $users = User::where('role', 'pegawai')
+        $users = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->when($unit, fn($q) => $q->where('unit', $unit))
             ->with(['absensis' => function ($q) use ($bulan, $tahun) {
                 $q->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
@@ -261,7 +261,7 @@ class LaporanController extends Controller
         if ($authUser->isKepalaUnit()) {
             $units = collect([$authUser->unit]);
         } else {
-            $units = User::where('role', 'pegawai')->whereNotNull('unit')
+            $units = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])->whereNotNull('unit')
                 ->distinct()->orderBy('unit')->pluck('unit');
         }
 

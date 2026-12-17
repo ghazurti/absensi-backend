@@ -14,7 +14,7 @@ class PegawaiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::whereIn('role', ['pegawai', 'kepala_unit']);
+        $query = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin']);
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('name', 'like', '%' . $request->search . '%')
@@ -31,7 +31,7 @@ class PegawaiController extends Controller
         }
         $pegawais = $query->orderBy('name')->paginate(15)->withQueryString();
 
-        $units = User::whereIn('role', ['pegawai', 'kepala_unit'])
+        $units = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->whereNotNull('unit')
             ->where('unit', '!=', '')
             ->selectRaw('unit, COUNT(*) as total')
@@ -172,7 +172,7 @@ class PegawaiController extends Controller
             'jenis_absensi' => 'required|in:normal,shift',
         ]);
 
-        $updated = User::whereIn('role', ['pegawai', 'kepala_unit'])
+        $updated = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->where('unit', $request->unit)
             ->update([
                 'jenis_absensi' => $request->jenis_absensi,

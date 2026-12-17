@@ -45,7 +45,7 @@ class SkorController extends Controller
         } elseif ($authUser->isKepalaUnit()) {
             $userId   = $request->get('user_id');
             $unit     = $authUser->unit; // Force to their own unit
-            $pegawaiQuery = User::where('role', 'pegawai')
+            $pegawaiQuery = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->where('unit', $unit);
             self::applyJenisFilterToUsers($pegawaiQuery, $jenis, $bulan, $tahun);
             $pegawais = $pegawaiQuery->orderBy('name')->get();

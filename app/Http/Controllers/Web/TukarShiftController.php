@@ -21,7 +21,7 @@ class TukarShiftController extends Controller
             ->orderBy('tanggal')
             ->get();
 
-        $peers = User::where('role', 'pegawai')
+        $peers = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
             ->where('id', '!=', $user->id)
             ->orderBy('name')
             ->get();

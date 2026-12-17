@@ -24,7 +24,7 @@ class IzinController extends Controller
 
         $pegawais = collect();
         if ($user->isAdmin()) {
-            $pegawaiQuery = User::where('role', 'pegawai')->orderBy('name');
+            $pegawaiQuery = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])->orderBy('name');
             if ($user->isKepalaUnit()) {
                 $pegawaiQuery->where('unit', $user->unit);
             }

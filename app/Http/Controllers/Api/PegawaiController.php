@@ -11,7 +11,7 @@ class PegawaiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::where('role', 'pegawai');
+        $query = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin']);
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {

@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $tahun = Carbon::now()->year;
 
         if ($user->isAdmin()) {
-            $totalPegawai = User::whereIn('role', ['pegawai', 'kepala_unit'])->count();
+            $totalPegawai = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])->count();
             $sudahCheckinIds = Absensi::whereDate('tanggal', $today)
                 ->where(function ($q) {
                     $q->whereNotNull('check_in')
@@ -37,7 +37,7 @@ class DashboardController extends Controller
                 || Libur::whereDate('tanggal', $today)->exists();
             $shiftHariIniIds = Shift::whereDate('tanggal', $today)->pluck('user_id')->unique();
 
-            $alphaQuery = User::whereIn('role', ['pegawai', 'kepala_unit'])
+            $alphaQuery = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->whereNotIn('id', $excludedAlphaIds);
 
             if ($isHariLiburNormal) {
@@ -54,7 +54,7 @@ class DashboardController extends Controller
             $totalDays = Carbon::now()->day;
 
             // stats_unit: 2 query gabungan, bukan N+1
-            $unitPegawai = User::where('role', '!=', 'admin')
+            $unitPegawai = User::whereIn('role', ['pegawai', 'kepala_unit', 'admin'])
                 ->whereNotNull('unit')
                 ->selectRaw('unit, COUNT(*) as total')
                 ->groupBy('unit')
